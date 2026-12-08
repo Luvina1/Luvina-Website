@@ -1,0 +1,2319 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luvina — Flight Simulator Companion, Landungsanalyse & Live-Radar</title>
+  <meta
+    name="description"
+    content="Luvina erfasst jeden Flug im Microsoft Flight Simulator 2020 & 2024: Live-Telemetrie per SimConnect, präzise Landungsanalyse, ADS-B Radar, lokales Spotter-Archiv und WLAN-Sync per QR-Code für Android."
+  />
+  <meta name="theme-color" content="#070A12" />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d1322'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='18' fill='%233b82f6'%3EL%3C/text%3E%3C/svg%3E"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg: #070a12;
+      --bg-elevated: #0d1322;
+      --surface: #111829;
+      --surface-hover: #162038;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.26);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --primary-soft: rgba(59, 130, 246, 0.14);
+      --mint: #34d399;
+      --mint-soft: rgba(52, 211, 153, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+      --container: 1200px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(1100px 560px at 78% -10%, rgba(59, 130, 246, 0.12), transparent 65%),
+        radial-gradient(700px 420px at 10% 18%, rgba(30, 64, 175, 0.08), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4, p, ul, ol {
+      margin: 0;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: 0;
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 3px;
+    }
+
+    .mono {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--container);
+      margin-inline: auto;
+      padding-inline: 24px;
+    }
+
+    /* Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(7, 10, 18, 0.84);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 32px;
+      height: 68px;
+    }
+
+    .brand-wordmark {
+      display: inline-flex;
+      align-items: center;
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .brand-dot {
+      color: var(--primary);
+    }
+
+    .header-nav {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .header-nav a {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: color 160ms var(--ease);
+    }
+
+    .header-nav a:hover {
+      color: var(--text);
+    }
+
+    .header-action {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: var(--radius-md);
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 0.9rem;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 160ms var(--ease), transform 160ms var(--ease);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 160ms var(--ease), border-color 160ms var(--ease);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-hover);
+      border-color: rgba(148, 163, 184, 0.42);
+    }
+
+    /* Store Buttons (Coming Soon / Durchgestrichen) */
+    .store-buttons-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      padding-top: 4px;
+    }
+
+    .store-btn-soon {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+      cursor: not-allowed;
+      user-select: none;
+      opacity: 0.85;
+    }
+
+    .store-btn-soon svg {
+      flex-shrink: 0;
+      opacity: 0.75;
+    }
+
+    .store-btn-text {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      line-height: 1.25;
+    }
+
+    .store-btn-name {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      text-decoration: line-through;
+      text-decoration-color: var(--danger);
+      text-decoration-thickness: 2px;
+    }
+
+    .store-btn-tag {
+      margin-top: 3px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .mobile-drawer {
+      display: none;
+      border-top: 1px solid var(--border);
+      background: var(--bg-elevated);
+      padding: 16px 24px 20px;
+    }
+
+    .mobile-drawer.open {
+      display: grid;
+      gap: 12px;
+    }
+
+    .mobile-drawer a {
+      padding: 8px 0;
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 68px 0 44px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 44px;
+      align-items: stretch;
+    }
+
+    .hero-copy {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .hero-meta {
+      font-size: 0.84rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--primary);
+    }
+
+    .hero-title {
+      font-size: clamp(2.25rem, 4.1vw, 3.7rem);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      text-wrap: balance;
+      max-width: 16ch;
+    }
+
+    .hero-desc {
+      font-size: 1.06rem;
+      color: var(--text-muted);
+      max-width: 54ch;
+      line-height: 1.7;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      padding-top: 4px;
+    }
+
+    .hero-footnote {
+      font-size: 0.85rem;
+      color: var(--text-dim);
+    }
+
+    /* Interactive Landing Console */
+    .cockpit-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .cockpit-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .cockpit-heading {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .cockpit-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 3px;
+      gap: 4px;
+    }
+
+    .seg-btn {
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 150ms var(--ease), color 150ms var(--ease);
+    }
+
+    .seg-btn[aria-pressed="true"] {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .runway-stage {
+      background: #080d18;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+
+    .runway-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .grade-label {
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 3px 9px;
+      border-radius: var(--radius-sm);
+      white-space: nowrap;
+    }
+
+    .grade-butter {
+      background: var(--mint-soft);
+      color: var(--mint);
+    }
+
+    .grade-firm {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .grade-hard {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .tele-cell {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+    }
+
+    .tele-label {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .tele-value {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* Proof Strip */
+    .proof-strip {
+      margin-top: 32px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      background: var(--bg-elevated);
+      overflow: hidden;
+    }
+
+    .proof-item {
+      padding: 22px 24px;
+      border-right: 1px solid var(--border);
+    }
+
+    .proof-item:last-child {
+      border-right: 0;
+    }
+
+    .proof-val {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .proof-desc {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Sections */
+    .section {
+      padding: 84px 0;
+    }
+
+    .section-border {
+      border-top: 1px solid var(--border);
+    }
+
+    .section-head {
+      max-width: 680px;
+      margin-bottom: 40px;
+    }
+
+    .section-kicker {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--primary);
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      font-size: clamp(1.7rem, 3vw, 2.45rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      text-wrap: balance;
+      margin-bottom: 12px;
+    }
+
+    .section-lead {
+      font-size: 1rem;
+      color: var(--text-muted);
+    }
+
+    /* Interactive Workbench */
+    .workbench {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 14px 20px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      padding: 9px 15px;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 150ms var(--ease), color 150ms var(--ease);
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      background: rgba(148, 163, 184, 0.08);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .tab-panel {
+      display: none;
+      padding: 28px;
+    }
+
+    .tab-panel.active {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      gap: 32px;
+      align-items: center;
+    }
+
+    .panel-info {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel-info h3 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .panel-info p {
+      color: var(--text-muted);
+      font-size: 0.96rem;
+    }
+
+    .panel-list {
+      list-style: none;
+      padding: 0;
+      display: grid;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .panel-list li {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .panel-list li::before {
+      content: "—";
+      color: var(--primary);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .panel-canvas {
+      background: #080d18;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      min-height: 310px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .canvas-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .canvas-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .mini-btn {
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 140ms var(--ease), border-color 140ms var(--ease);
+    }
+
+    .mini-btn[aria-pressed="true"] {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .radar-target {
+      cursor: pointer;
+      transition: transform 150ms var(--ease);
+    }
+
+    .radar-target:hover {
+      opacity: 0.9;
+    }
+
+    /* Bento Grid */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .bento-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      transition: border-color 160ms var(--ease), transform 160ms var(--ease);
+    }
+
+    .bento-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+
+    .bento-wide {
+      grid-column: span 2;
+    }
+
+    .bento-num {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--primary);
+      margin-bottom: 10px;
+    }
+
+    .bento-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin-bottom: 10px;
+    }
+
+    .bento-copy {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+    }
+
+    .bento-footer {
+      font-size: 0.84rem;
+      color: var(--text-dim);
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Platforms */
+    .platform-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+    }
+
+    .platform-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .platform-meta {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+
+    .platform-card h3 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .platform-card p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .spec-rows {
+      display: grid;
+      gap: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 18px;
+    }
+
+    .spec-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 0.88rem;
+    }
+
+    .spec-row span:first-child {
+      color: var(--text-muted);
+    }
+
+    .spec-row span:last-child {
+      color: var(--text);
+      font-weight: 600;
+      text-align: right;
+    }
+
+    /* FAQ */
+    .faq-list {
+      display: grid;
+      gap: 12px;
+      max-width: 860px;
+    }
+
+    .faq-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .faq-trigger {
+      width: 100%;
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .faq-icon {
+      font-size: 1.2rem;
+      color: var(--text-muted);
+      transition: transform 180ms var(--ease);
+      flex-shrink: 0;
+    }
+
+    .faq-trigger[aria-expanded="true"] .faq-icon {
+      transform: rotate(45deg);
+      color: var(--primary);
+    }
+
+    .faq-answer {
+      display: none;
+      padding: 0 24px 20px;
+      font-size: 0.94rem;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+
+    .faq-item.open .faq-answer {
+      display: block;
+    }
+
+    /* Legal & Contact Section */
+    .legal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+    }
+
+    .legal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .legal-card-full {
+      grid-column: span 2;
+    }
+
+    .legal-card h3 {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .legal-card h4 {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 6px;
+    }
+
+    .legal-card p, .legal-card li {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+
+    .legal-card ul {
+      padding-left: 18px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .contact-form {
+      display: grid;
+      gap: 12px;
+      margin-top: 6px;
+    }
+
+    .form-input, .form-textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      color: var(--text);
+      font: inherit;
+      font-size: 0.9rem;
+    }
+
+    .form-textarea {
+      min-height: 96px;
+      resize: vertical;
+    }
+
+    .form-input:focus, .form-textarea:focus {
+      outline: 2px solid var(--primary);
+      border-color: var(--primary);
+    }
+
+    /* Final CTA Band */
+    .cta-band {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 40px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .cta-band h2 {
+      font-size: clamp(1.5rem, 2.5vw, 2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .cta-band p {
+      color: var(--text-muted);
+      max-width: 52ch;
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      padding: 36px 0 48px;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 24px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .footer-links a:hover {
+      color: var(--text);
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+
+    .lang-btn {
+      padding: 6px 11px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .lang-btn[aria-pressed="true"] {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    @media (max-width: 980px) {
+      .hero-grid,
+      .tab-panel.active,
+      .platform-grid,
+      .legal-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .legal-card-full {
+        grid-column: span 1;
+      }
+
+      .proof-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .proof-item:nth-child(2) {
+        border-right: 0;
+      }
+
+      .proof-item:nth-child(1),
+      .proof-item:nth-child(2) {
+        border-bottom: 1px solid var(--border);
+      }
+
+      .bento-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .bento-wide {
+        grid-column: span 1;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .header-nav,
+      .header-action .btn-primary {
+        display: none;
+      }
+
+      .mobile-menu-btn {
+        display: inline-flex;
+      }
+
+      .hero {
+        padding: 40px 0 28px;
+      }
+
+      .telemetry-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .proof-strip {
+        grid-template-columns: 1fr;
+      }
+
+      .proof-item {
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .proof-item:last-child {
+        border-bottom: 0;
+      }
+
+      .section {
+        padding: 56px 0;
+      }
+
+      .cta-band {
+        padding: 28px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a href="#top" class="brand-wordmark">
+        <span>Luvina<span class="brand-dot">.</span></span>
+      </a>
+
+      <nav class="header-nav" aria-label="Hauptnavigation">
+        <a href="#vorschau" data-i18n="nav.preview">Cockpit-Vorschau</a>
+        <a href="#funktionen" data-i18n="nav.features">Funktionen</a>
+        <a href="#plattformen" data-i18n="nav.platforms">Stores</a>
+        <a href="#faq" data-i18n="nav.faq">FAQ</a>
+      </nav>
+
+      <div class="header-action">
+        <a href="#plattformen" class="btn-primary" data-i18n="nav.cta">Zu den Stores</a>
+        <button
+          type="button"
+          class="mobile-menu-btn"
+          id="mobileMenuToggle"
+          aria-expanded="false"
+          aria-controls="mobileDrawer"
+          aria-label="Menü öffnen"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-drawer" id="mobileDrawer">
+      <a href="#vorschau" data-i18n="nav.preview">Cockpit-Vorschau</a>
+      <a href="#funktionen" data-i18n="nav.features">Funktionen</a>
+      <a href="#plattformen" data-i18n="nav.platforms">Stores</a>
+      <a href="#faq" data-i18n="nav.faq">FAQ</a>
+      <a href="#impressum">Impressum &amp; Datenschutz</a>
+      <a href="#plattformen" class="btn-primary" data-i18n="nav.cta">Zu den Stores</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <p class="hero-meta" data-i18n="hero.meta">
+              MSFS 2020 &amp; 2024 · Microsoft Store &amp; Google Play Store
+            </p>
+            <h1 class="hero-title" data-i18n="hero.title">
+              Jeder Flug erfasst. Jede Landung präzise bewertet.
+            </h1>
+            <p class="hero-desc" data-i18n="hero.desc">
+              Luvina verbindet deinen Flugsimulator über eine native SimConnect-Bridge mit Live-Karte,
+              Landungsanalyse, ADS-B Radar und einem privaten Spotter-Archiv – direkt auf Windows und
+              per QR-Code synchronisiert auf Android.
+            </p>
+
+            <!-- Store Buttons (Coming Soon / Durchgestrichen) -->
+            <div class="store-buttons-row">
+              <div class="store-btn-soon" aria-disabled="true" title="Bald im Microsoft Store">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M2 3h9v9H2V3zm11 0h9v9h-9V3zM2 14h9v9H2v-9zm11 0h9v9h-9v-9z" />
+                </svg>
+                <div class="store-btn-text">
+                  <span class="store-btn-name">Microsoft Store</span>
+                  <span class="store-btn-tag mono">Coming Soon</span>
+                </div>
+              </div>
+
+              <div class="store-btn-soon" aria-disabled="true" title="Bald im Google Play Store">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M3.6 2.3a1.5 1.5 0 0 0-.6 1.2v17c0 .5.2.9.6 1.2l9.2-9.7-9.2-9.7zm10.6 11.1L17.5 17l-11 6.2 7.7-9.8zm4.4-2.5L21 12.2c.8.4.8 1.2 0 1.6l-2.4 1.3-3.1-3.1 3.1-3.1zM6.5.8l11 6.2-3.3 3.6L6.5.8z" />
+                </svg>
+                <div class="store-btn-text">
+                  <span class="store-btn-name">Google Play Store</span>
+                  <span class="store-btn-tag mono">Coming Soon</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="hero-actions">
+              <a href="#vorschau" class="btn-secondary" data-i18n="hero.secondaryCta">
+                Module ausprobieren
+              </a>
+            </div>
+            <p class="hero-footnote" data-i18n="hero.footnote">
+              Läuft komplett lokal ohne Pflichtkonto · Keine Cloud-Abos · Direkt startklar
+            </p>
+          </div>
+
+          <!-- Interactive Touchdown Telemetry Preview -->
+          <div class="cockpit-card" aria-label="Interaktive Landungsanalyse-Vorschau">
+            <div class="cockpit-top">
+              <div>
+                <div class="cockpit-heading" data-i18n="hero.simTitle">Landungsanalyse · EDDF RWY 25C</div>
+                <div class="cockpit-sub mono" id="heroFlightMeta">A350-900 · D-AIXA · 142 kts GS</div>
+              </div>
+              <div class="segmented" role="group" aria-label="Landeprofil wählen">
+                <button type="button" class="seg-btn" data-landing="butter" aria-pressed="true">Butter</button>
+                <button type="button" class="seg-btn" data-landing="standard" aria-pressed="false">Standard</button>
+                <button type="button" class="seg-btn" data-landing="hard" aria-pressed="false">Hart</button>
+              </div>
+            </div>
+
+            <div class="runway-stage">
+              <div class="runway-header">
+                <span class="mono" id="runwayApproachInfo">TOUCHDOWN ZONE · 385 m ab Schwelle</span>
+                <span class="grade-label grade-butter" id="landingGradeLabel">SANFTE LANDUNG</span>
+              </div>
+              <svg viewBox="0 0 460 118" width="100%" height="118" role="img" aria-label="Landebahn-Aufsetzpunkt Visualisierung">
+                <rect x="8" y="18" width="444" height="82" rx="6" fill="#131b2e" stroke="rgba(148,163,184,0.28)" />
+                <g fill="#cbd5e1" opacity="0.72">
+                  <rect x="22" y="28" width="16" height="4" />
+                  <rect x="22" y="38" width="16" height="4" />
+                  <rect x="22" y="48" width="16" height="4" />
+                  <rect x="22" y="66" width="16" height="4" />
+                  <rect x="22" y="76" width="16" height="4" />
+                  <rect x="22" y="86" width="16" height="4" />
+                </g>
+                <line x1="50" y1="59" x2="438" y2="59" stroke="#e2e8f0" stroke-width="2" stroke-dasharray="14 10" opacity="0.5" />
+                <rect x="135" y="34" width="28" height="7" fill="#cbd5e1" opacity="0.5" />
+                <rect x="135" y="77" width="28" height="7" fill="#cbd5e1" opacity="0.5" />
+                <path id="rolloutPath" d="M 148 59 C 210 59, 290 59, 412 59" fill="none" stroke="#34d399" stroke-width="2.5" stroke-linecap="round" />
+                <circle id="tdHalo" cx="148" cy="59" r="11" fill="rgba(52,211,153,0.22)" />
+                <circle id="tdDot" cx="148" cy="59" r="5" fill="#34d399" stroke="#070a12" stroke-width="1.5" />
+                <text x="16" y="13" fill="#94a3b8" font-size="10" font-family="JetBrains Mono, monospace">RWY 25C</text>
+                <text x="386" y="13" fill="#94a3b8" font-size="10" font-family="JetBrains Mono, monospace">4000 m</text>
+              </svg>
+            </div>
+
+            <div class="telemetry-grid">
+              <div class="tele-cell">
+                <div class="tele-label" data-i18n="tele.vs">Sinkrate</div>
+                <div class="tele-value mono" id="teleVs">-78 fpm</div>
+              </div>
+              <div class="tele-cell">
+                <div class="tele-label" data-i18n="tele.gforce">G-Belastung</div>
+                <div class="tele-value mono" id="teleG">1.08 G</div>
+              </div>
+              <div class="tele-cell">
+                <div class="tele-label" data-i18n="tele.offset">Mittellinie</div>
+                <div class="tele-value mono" id="teleOffset">0.6 m L</div>
+              </div>
+              <div class="tele-cell">
+                <div class="tele-label" data-i18n="tele.pitch">Pitch</div>
+                <div class="tele-value mono" id="telePitch">+3.4 °</div>
+              </div>
+              <div class="tele-cell">
+                <div class="tele-label" data-i18n="tele.bank">Rollwinkel</div>
+                <div class="tele-value mono" id="teleBank">0.4 °</div>
+              </div>
+              <div class="tele-cell">
+                <div class="tele-label" data-i18n="tele.wind">Seitenwind</div>
+                <div class="tele-value mono" id="teleWind">6 kt</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Proof Strip -->
+        <div class="proof-strip" aria-label="Technische Eckdaten">
+          <div class="proof-item">
+            <div class="proof-val mono">20 Hz</div>
+            <div class="proof-desc" data-i18n="proof.hz">
+              SimConnect Telemetrie-Abtastung direkt über lokale Bridge
+            </div>
+          </div>
+          <div class="proof-item">
+            <div class="proof-val mono">250 NM</div>
+            <div class="proof-desc" data-i18n="proof.radar">
+              Live ADS-B Radar-Radius mit Ausfallschutz &amp; Routenabfrage
+            </div>
+          </div>
+          <div class="proof-item">
+            <div class="proof-val mono">2D &amp; 3D</div>
+            <div class="proof-desc" data-i18n="proof.map">
+              Interaktive Flugkarte mit Follow-Modus &amp; 3D-Reset
+            </div>
+          </div>
+          <div class="proof-item">
+            <div class="proof-val mono">100 % Lokal</div>
+            <div class="proof-desc" data-i18n="proof.local">
+              Sichtungen, Flugrouten &amp; Einstellungen bleiben auf deinem Gerät
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Feature Workbench -->
+    <section class="section section-border" id="vorschau">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker" data-i18n="preview.kicker">Interaktive Vorschau</p>
+          <h2 class="section-title" data-i18n="preview.title">
+            Vier Werkzeuge in einem klaren Cockpit
+          </h2>
+          <p class="section-lead" data-i18n="preview.lead">
+            Wähle ein Modul aus, um die Live-Funktionen direkt im Browser zu testen – von der
+            Flugzeugverfolgung auf der Karte bis zum Android-QR-Pairing.
+          </p>
+        </div>
+
+        <div class="workbench">
+          <div class="tab-bar" role="tablist" aria-label="Luvina Module">
+            <button type="button" class="tab-btn" role="tab" aria-selected="true" data-tab="map" data-i18n="tabs.map">
+              Live-Karte &amp; 3D
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="radar" data-i18n="tabs.radar">
+              ADS-B Live-Radar
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="spotter" data-i18n="tabs.spotter">
+              Spotter-Hub
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="mobile" data-i18n="tabs.mobile">
+              Handy QR-Sync
+            </button>
+          </div>
+
+          <!-- Tab 1: Live Map -->
+          <div class="tab-panel active" id="panel-map" role="tabpanel">
+            <div class="panel-info">
+              <h3 data-i18n="mapPanel.title">Flugzeug verfolgen &amp; 3D-Ansicht zurücksetzen</h3>
+              <p data-i18n="mapPanel.desc">
+                Klicke direkt auf dein Flugzeug oder den Follow-Button, um der Live-Position
+                automatisch zu folgen. Nach dem Beenden eines Flugs bleiben Route und letzter Status
+                erhalten – und mit einem Klick setzt du Neigung und Rotation aus der 3D-Ansicht
+                sauber zurück.
+              </p>
+              <ul class="panel-list">
+                <li data-i18n="mapPanel.p1">SimBrief-Route &amp; Wegpunkte direkt auf der Karte</li>
+                <li data-i18n="mapPanel.p2">Follow-Modus per Klick auf den Flugzeug-Marker</li>
+                <li data-i18n="mapPanel.p3">3D-Ansicht (Pitch/Bearing) jederzeit per Button zurücksetzen</li>
+              </ul>
+            </div>
+
+            <div class="panel-canvas">
+              <div class="canvas-toolbar">
+                <span class="mono" id="mapStatusText" style="font-size: 0.8rem; color: var(--text-muted)">
+                  ROUTE EDDF → LSZH · 2D NORDUP
+                </span>
+                <div class="canvas-controls">
+                  <button type="button" class="mini-btn" id="btnFollowPlane" aria-pressed="false">
+                    Flugzeug verfolgen
+                  </button>
+                  <button type="button" class="mini-btn" id="btnToggle3d" aria-pressed="false">
+                    3D-Neigung
+                  </button>
+                  <button type="button" class="mini-btn" id="btnResetMap">
+                    Ansicht zurücksetzen
+                  </button>
+                </div>
+              </div>
+
+              <svg
+                id="mapPreviewSvg"
+                viewBox="0 0 480 220"
+                width="100%"
+                height="220"
+                style="transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1)"
+                role="img"
+                aria-label="Flugrouten-Karten-Vorschau"
+              >
+                <defs>
+                  <pattern id="gridPattern" width="30" height="30" patternUnits="userSpaceOnUse">
+                    <path d="M 30 0 L 0 0 0 30" fill="none" stroke="rgba(148,163,184,0.08)" stroke-width="1" />
+                  </pattern>
+                </defs>
+                <rect width="480" height="220" rx="8" fill="#0b1222" />
+                <rect width="480" height="220" rx="8" fill="url(#gridPattern)" />
+
+                <path d="M 54 176 L 154 134 L 278 104 L 414 48" fill="none" stroke="rgba(148,163,184,0.34)" stroke-width="2" stroke-dasharray="6 6" />
+                <path d="M 54 176 L 154 134 L 266 107" fill="none" stroke="#3b82f6" stroke-width="3" stroke-linecap="round" />
+                <circle cx="54" cy="176" r="5" fill="#34d399" />
+                <text x="42" y="196" fill="#e2e8f0" font-size="11" font-family="JetBrains Mono, monospace">EDDF</text>
+
+                <polygon points="154,129 159,138 149,138" fill="#94a3b8" />
+                <text x="138" y="152" fill="#94a3b8" font-size="10" font-family="JetBrains Mono, monospace">ANEKI</text>
+
+                <polygon points="278,99 283,108 273,108" fill="#94a3b8" />
+                <text x="266" y="122" fill="#94a3b8" font-size="10" font-family="JetBrains Mono, monospace">TRA</text>
+
+                <circle cx="414" cy="48" r="5" fill="#fbbf24" />
+                <text x="400" y="36" fill="#e2e8f0" font-size="11" font-family="JetBrains Mono, monospace">LSZH</text>
+
+                <g id="planeMarkerGroup" style="cursor: pointer" transform="translate(266, 107)">
+                  <circle id="planeFollowRing" r="17" fill="rgba(59,130,246,0.16)" stroke="#3b82f6" stroke-opacity="0" />
+                  <path
+                    d="M10 -1 L2 -3 L-6 -10 L-8 -9 L-3 -2 L-10 -2 L-12 -5 L-13 -4 L-11 0 L-13 4 L-12 5 L-10 2 L-3 2 L-8 9 L-6 10 L2 3 Z"
+                    fill="#f8fafc"
+                    transform="rotate(-14)"
+                  />
+                </g>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Tab 2: ADS-B Radar -->
+          <div class="tab-panel" id="panel-radar" role="tabpanel">
+            <div class="panel-info">
+              <h3 data-i18n="radarPanel.title">Echter Luftverkehr rund um deine Position</h3>
+              <p data-i18n="radarPanel.desc">
+                Der integrierte ADS-B Radar lädt echte Flugzeuge in Echtzeit, puffert fehlerhafte
+                Abfragen automatisch ab und zeigt Callsign, Flughöhe, Geschwindigkeit und Route an.
+                Klicke rechts auf ein Flugzeug auf dem Radar.
+              </p>
+              <ul class="panel-list">
+                <li data-i18n="radarPanel.p1">250 NM Suchradius um den Simulator oder frei wählbar</li>
+                <li data-i18n="radarPanel.p2">Automatisches Host-Cooldown bei Upstream-Timeouts</li>
+                <li data-i18n="radarPanel.p3">Detailansicht für Flugnummer, Squawk und Kurs</li>
+              </ul>
+            </div>
+
+            <div class="panel-canvas">
+              <div class="canvas-toolbar">
+                <span class="mono" id="radarSelectedText" style="font-size: 0.82rem; color: var(--text)">
+                  DLH402 · A359 · FL380 · 478 kt · HDG 294°
+                </span>
+                <span class="mono" style="font-size: 0.78rem; color: var(--text-muted)">250 NM</span>
+              </div>
+
+              <svg viewBox="0 0 480 220" width="100%" height="220" role="img" aria-label="Interaktives ADS-B Radar">
+                <rect width="480" height="220" rx="8" fill="#080d18" />
+                <circle cx="240" cy="110" r="40" fill="none" stroke="rgba(148,163,184,0.16)" />
+                <circle cx="240" cy="110" r="78" fill="none" stroke="rgba(148,163,184,0.14)" />
+                <circle cx="240" cy="110" r="105" fill="none" stroke="rgba(148,163,184,0.12)" stroke-dasharray="4 4" />
+                <line x1="120" y1="110" x2="360" y2="110" stroke="rgba(148,163,184,0.1)" />
+                <line x1="240" y1="6" x2="240" y2="214" stroke="rgba(148,163,184,0.1)" />
+
+                <g class="radar-target" data-flight="DLH402 · A359 · FL380 · 478 kt · HDG 294°" transform="translate(182, 74)">
+                  <circle r="14" fill="rgba(59,130,246,0.18)" stroke="#3b82f6" />
+                  <circle r="4" fill="#3b82f6" />
+                  <text x="12" y="-6" fill="#f1f5f9" font-size="10" font-family="JetBrains Mono, monospace">DLH402</text>
+                </g>
+
+                <g class="radar-target" data-flight="SWR18K · BCS3 · FL340 · 436 kt · HDG 165°" transform="translate(302, 88)">
+                  <circle r="12" fill="rgba(52,211,153,0.14)" stroke="rgba(52,211,153,0.6)" />
+                  <circle r="4" fill="#34d399" />
+                  <text x="12" y="-6" fill="#cbd5e1" font-size="10" font-family="JetBrains Mono, monospace">SWR18K</text>
+                </g>
+
+                <g class="radar-target" data-flight="AFR114 · B77W · FL390 · 492 kt · HDG 242°" transform="translate(218, 162)">
+                  <circle r="12" fill="rgba(251,191,36,0.14)" stroke="rgba(251,191,36,0.6)" />
+                  <circle r="4" fill="#fbbf24" />
+                  <text x="12" y="-6" fill="#cbd5e1" font-size="10" font-family="JetBrains Mono, monospace">AFR114</text>
+                </g>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Tab 3: Spotter Hub -->
+          <div class="tab-panel" id="panel-spotter" role="tabpanel">
+            <div class="panel-info">
+              <h3 data-i18n="spotterPanel.title">Privates Spotter-Archiv &amp; Planedex</h3>
+              <p data-i18n="spotterPanel.desc">
+                Dokumentiere jede echte Flugzeug-Sichtung lokal in deinem persönlichen Archiv – mit
+                Flughafen, Registrierung, Flugzeugtyp, Flugnummer und Notiz. Ohne öffentliche Feeds
+                oder Upload-Zwang.
+              </p>
+              <ul class="panel-list">
+                <li data-i18n="spotterPanel.p1">Speicherung lokal direkt in deiner App-Datenbank</li>
+                <li data-i18n="spotterPanel.p2">Automatischer Planedex-Fortschritt nach Flugzeugfamilien</li>
+                <li data-i18n="spotterPanel.p3">Filter nach Airline, Typ, Airport und Registrierung</li>
+              </ul>
+            </div>
+
+            <div class="panel-canvas">
+              <div class="canvas-toolbar">
+                <span class="mono" style="font-size: 0.82rem; color: var(--text-muted)">
+                  LOKALES ARCHIV · 3 BEISPIEL-SICHTUNGEN
+                </span>
+                <span class="mono" style="font-size: 0.78rem; color: var(--mint)">PRIVAT GESPEICHERT</span>
+              </div>
+              <div style="display: grid; gap: 10px">
+                <div class="tele-cell" style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+                  <div>
+                    <div style="font-weight: 700; font-size: 0.94rem">Airbus A350-900 · D-AIXL</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted)">EDDM · LH410 · Nordbahn 26R</div>
+                  </div>
+                  <span class="mono" style="font-size: 0.8rem; color: var(--primary)">A359</span>
+                </div>
+                <div class="tele-cell" style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+                  <div>
+                    <div style="font-weight: 700; font-size: 0.94rem">Boeing 747-8I · D-ABYA</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted)">EDDF · LH400 · Startbahn West</div>
+                  </div>
+                  <span class="mono" style="font-size: 0.8rem; color: var(--primary)">B748</span>
+                </div>
+                <div class="tele-cell" style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+                  <div>
+                    <div style="font-weight: 700; font-size: 0.94rem">Airbus A220-300 · HB-JCA</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted)">LSZH · LX1072 · Anflug 14</div>
+                  </div>
+                  <span class="mono" style="font-size: 0.8rem; color: var(--primary)">BCS3</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 4: Mobile QR Sync -->
+          <div class="tab-panel" id="panel-mobile" role="tabpanel">
+            <div class="panel-info">
+              <h3 data-i18n="mobilePanel.title">Android Companion per QR-Code im WLAN</h3>
+              <p data-i18n="mobilePanel.desc">
+                Verbinde dein Android-Smartphone ohne Konto oder Port-Forwarding mit dem PC. Einfach
+                den QR-Code in den Luvina-Einstellungen scannen – sofort landen Live-Karte,
+                Telemetrie und Landungsanalyse auf dem Handy.
+              </p>
+              <ul class="panel-list">
+                <li data-i18n="mobilePanel.p1">Integrierter QR-Scanner direkt in der Android-App</li>
+                <li data-i18n="mobilePanel.p2">Lokale Verbindung direkt über dein Heimnetz (WLAN)</li>
+                <li data-i18n="mobilePanel.p3">PC-Verbindung jederzeit per 1-Klick zurücksetzbar</li>
+              </ul>
+            </div>
+
+            <div class="panel-canvas">
+              <div class="canvas-toolbar">
+                <span class="mono" id="qrStatusBadge" style="font-size: 0.8rem; color: var(--amber)">
+                  BEREIT ZUM KOPPELN
+                </span>
+                <button type="button" class="mini-btn" id="btnSimulateQr">
+                  QR-Scan simulieren
+                </button>
+              </div>
+              <div style="display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 20px; align-items: center">
+                <div style="width: 112px; height: 112px; background: #ffffff; border-radius: 8px; padding: 10px; display: grid; place-items: center">
+                  <svg viewBox="0 0 36 36" width="92" height="92" aria-label="Beispiel QR-Code">
+                    <rect x="2" y="2" width="10" height="10" fill="#070a12" />
+                    <rect x="4" y="4" width="6" height="6" fill="#ffffff" />
+                    <rect x="5" y="5" width="4" height="4" fill="#070a12" />
+                    <rect x="24" y="2" width="10" height="10" fill="#070a12" />
+                    <rect x="26" y="4" width="6" height="6" fill="#ffffff" />
+                    <rect x="27" y="5" width="4" height="4" fill="#070a12" />
+                    <rect x="2" y="24" width="10" height="10" fill="#070a12" />
+                    <rect x="4" y="26" width="6" height="6" fill="#ffffff" />
+                    <rect x="5" y="27" width="4" height="4" fill="#070a12" />
+                    <path d="M15 4h3v4h-3zm4 3h3v3h-3zM15 11h6v3h-6zM4 15h4v4H4zm6 0h5v3h-5zm7 2h4v4h-4zm6-2h5v4h-5zm-8 7h5v3h-5zm7 2h4v6h-4zm5 0h5v4h-5zm-12 5h4v5h-4z" fill="#070a12" />
+                  </svg>
+                </div>
+                <div style="display: grid; gap: 8px">
+                  <div style="font-weight: 700; font-size: 1rem" id="qrHeadline">
+                    Mit PC verbinden (QR-Code scannen)
+                  </div>
+                  <div class="mono" style="font-size: 0.82rem; color: var(--text-muted)" id="qrUrlText">
+                    Ziel-URL: Noch nicht gekoppelt
+                  </div>
+                  <div style="font-size: 0.84rem; color: var(--text-dim)" id="qrHint">
+                    Klicke auf „QR-Scan simulieren“, um den Verbindungsaufbau im lokalen Netzwerk zu sehen.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bento Grid Capabilities -->
+    <section class="section section-border" id="funktionen">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker" data-i18n="features.kicker">Funktionen</p>
+          <h2 class="section-title" data-i18n="features.title">
+            Gebaut für echte Sim-Sessions ohne Ballast
+          </h2>
+          <p class="section-lead" data-i18n="features.lead">
+            Vom ersten Engine-Start bis zum Shutdown bleibt jede Kennzahl sauber erfasst und lokal abrufbar.
+          </p>
+        </div>
+
+        <div class="bento-grid">
+          <article class="bento-card bento-wide">
+            <div>
+              <div class="bento-num mono">01</div>
+              <h3 class="bento-title" data-i18n="b1.title">Direkte SimConnect-Verbindung für MSFS</h3>
+              <p class="bento-copy" data-i18n="b1.copy">
+                Keine Browser-Addons und keine Performance-Einbrüche im Simulator: Luvina liest
+                Höhe, Geschwindigkeit, Sinkrate, G-Kräfte, Klappen und Treibstoff direkt aus dem
+                Flugsimulator aus und zeigt sie flüssig in Echtzeit an.
+              </p>
+            </div>
+            <div class="bento-footer mono" data-i18n="b1.foot">
+              MSFS 2020 &amp; MSFS 2024 · Automatische Verbindung
+            </div>
+          </article>
+
+          <article class="bento-card">
+            <div>
+              <div class="bento-num mono">02</div>
+              <h3 class="bento-title" data-i18n="b2.title">SimBrief OFP Import</h3>
+              <p class="bento-copy" data-i18n="b2.copy">
+                Lade deinen aktiven SimBrief-Flugplan inklusive Abflug, Ziel, Alternate,
+                Reiseflughöhe und Wegpunkten mit einem Klick in das Dashboard.
+              </p>
+            </div>
+            <div class="bento-footer mono" data-i18n="b2.foot">
+              Direkte Routenzeichnung auf der Karte
+            </div>
+          </article>
+
+          <article class="bento-card">
+            <div>
+              <div class="bento-num mono">03</div>
+              <h3 class="bento-title" data-i18n="b3.title">Discord Rich Presence</h3>
+              <p class="bento-copy" data-i18n="b3.copy">
+                Zeige deinen Freunden automatisch Flugphase, Route, Flugzeugtyp, Höhe und Groundspeed
+                in Discord an – komplett automatisch im Hintergrund.
+              </p>
+            </div>
+            <div class="bento-footer mono" data-i18n="b3.foot">
+              Live-Flugstatus für dein Discord-Profil
+            </div>
+          </article>
+
+          <article class="bento-card bento-wide">
+            <div>
+              <div class="bento-num mono">04</div>
+              <h3 class="bento-title" data-i18n="b4.title">
+                Persistente Routen &amp; lokales Logbuch
+              </h3>
+              <p class="bento-copy" data-i18n="b4.copy">
+                Wenn ein Flug endet oder du die App neu startest, verschwinden deine aktive Route
+                und dein Flugzeug nicht sofort im Nichts. Du siehst deinen letzten Flugverlauf in
+                Ruhe weiter und entscheidest selbst, wann du die Karte zurücksetzt.
+              </p>
+            </div>
+            <div class="bento-footer mono" data-i18n="b4.foot">
+              Touchdown-Historie · Lokaler Speicher
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Platforms / Stores -->
+    <section class="section section-border" id="plattformen">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker" data-i18n="platforms.kicker">Stores</p>
+          <h2 class="section-title" data-i18n="platforms.title">
+            Bald im Microsoft Store &amp; Google Play Store.
+          </h2>
+          <p class="section-lead" data-i18n="platforms.lead">
+            Nutze Luvina auf Windows direkt neben dem Simulator und erweitere dein Cockpit optional
+            mit der Android-App auf deinem Smartphone oder Tablet.
+          </p>
+        </div>
+
+        <div class="platform-grid">
+          <div class="platform-card">
+            <div>
+              <div class="platform-meta mono">WINDOWS 10 / 11</div>
+              <h3 data-i18n="win.title">Luvina Desktop (Windows)</h3>
+              <p data-i18n="win.desc">
+                Die komplette Flight-Simulator-Zentrale mit Live-Karte, Landungsanalyse, ADS-B
+                Radar, Discord Rich Presence und WLAN-QR-Code für dein Handy.
+              </p>
+            </div>
+
+            <div class="spec-rows">
+              <div class="spec-row">
+                <span data-i18n="win.s1l">Verfügbarkeit</span>
+                <span class="mono">Microsoft Store (Coming Soon)</span>
+              </div>
+              <div class="spec-row">
+                <span data-i18n="win.s2l">Simulatoren</span>
+                <span class="mono">MSFS 2020 &amp; MSFS 2024</span>
+              </div>
+              <div class="spec-row">
+                <span data-i18n="win.s3l">Handy-Sync</span>
+                <span class="mono">Integrierter WLAN-QR-Code</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="store-btn-soon" aria-disabled="true" title="Bald im Microsoft Store">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M2 3h9v9H2V3zm11 0h9v9h-9V3zM2 14h9v9H2v-9zm11 0h9v9h-9v-9z" />
+                </svg>
+                <div class="store-btn-text">
+                  <span class="store-btn-name">Microsoft Store</span>
+                  <span class="store-btn-tag mono">Coming Soon</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="platform-card">
+            <div>
+              <div class="platform-meta mono">ANDROID</div>
+              <h3 data-i18n="and.title">Luvina Mobile Companion</h3>
+              <p data-i18n="and.desc">
+                Für das Tablet oder Smartphone neben dem Yoke: Verbindet sich per QR-Code mit deinem
+                Windows-PC und zeigt alle Live-Daten direkt im WLAN an.
+              </p>
+            </div>
+
+            <div class="spec-rows">
+              <div class="spec-row">
+                <span data-i18n="and.s1l">Verfügbarkeit</span>
+                <span class="mono">Google Play Store (Coming Soon)</span>
+              </div>
+              <div class="spec-row">
+                <span data-i18n="and.s2l">Kopplung</span>
+                <span class="mono">In-App QR-Code Scanner</span>
+              </div>
+              <div class="spec-row">
+                <span data-i18n="and.s3l">Verbindung</span>
+                <span class="mono">Direkt im lokalen WLAN</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="store-btn-soon" aria-disabled="true" title="Bald im Google Play Store">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M3.6 2.3a1.5 1.5 0 0 0-.6 1.2v17c0 .5.2.9.6 1.2l9.2-9.7-9.2-9.7zm10.6 11.1L17.5 17l-11 6.2 7.7-9.8zm4.4-2.5L21 12.2c.8.4.8 1.2 0 1.6l-2.4 1.3-3.1-3.1 3.1-3.1zM6.5.8l11 6.2-3.3 3.6L6.5.8z" />
+                </svg>
+                <div class="store-btn-text">
+                  <span class="store-btn-name">Google Play Store</span>
+                  <span class="store-btn-tag mono">Coming Soon</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section section-border" id="faq">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker" data-i18n="faq.kicker">Häufige Fragen</p>
+          <h2 class="section-title" data-i18n="faq.title">Kurz &amp; klar beantwortet</h2>
+        </div>
+
+        <div class="faq-list">
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span data-i18n="faq.q1">Brauche ich für Luvina ein Benutzerkonto oder ein Abo?</span>
+              <span class="faq-icon" aria-hidden="true">+</span>
+            </button>
+            <div class="faq-answer" data-i18n="faq.a1">
+              Nein. Du kannst sofort losfliegen. Telemetrie, Flugrouten und dein lokaler Spotter-Hub
+              werden direkt auf deinem Gerät gespeichert.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span data-i18n="faq.q2">Wie verbindet sich die Android-App mit meinem PC?</span>
+              <span class="faq-icon" aria-hidden="true">+</span>
+            </button>
+            <div class="faq-answer" data-i18n="faq.a2">
+              Starte Luvina auf deinem Windows-PC und öffne in den Einstellungen den WLAN-QR-Code.
+              In der Android-App tippst du auf „Mit PC verbinden (QR-Code scannen)“ – anschließend
+              laufen alle Live-Daten direkt über dein lokales Netzwerk.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span data-i18n="faq.q3">Funktioniert Luvina mit MSFS 2020 und MSFS 2024?</span>
+              <span class="faq-icon" aria-hidden="true">+</span>
+            </button>
+            <div class="faq-answer" data-i18n="faq.a3">
+              Ja. Luvina unterstützt sowohl Microsoft Flight Simulator 2020 als auch MSFS 2024 und
+              verbindet sich automatisch mit dem laufenden Simulator.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger" aria-expanded="false">
+              <span data-i18n="faq.q4">Bleibt meine Route nach der Landung sichtbar?</span>
+              <span class="faq-icon" aria-hidden="true">+</span>
+            </button>
+            <div class="faq-answer" data-i18n="faq.a4">
+              Ja. Aktive Route, Flugzeugposition und Landungsauswertung bleiben auch nach dem
+              Beenden des Flugs oder Schließen der App erhalten, bis du sie bewusst löschst.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom CTA -->
+    <section class="section section-border" style="padding-top: 56px; padding-bottom: 56px">
+      <div class="container">
+        <div class="cta-band">
+          <div>
+            <h2 data-i18n="cta.title">Bereit für den nächsten Anflug?</h2>
+            <p data-i18n="cta.desc">
+              Luvina erscheint bald im Microsoft Store für Windows und im Google Play Store für Android.
+            </p>
+          </div>
+          <div class="store-buttons-row">
+            <div class="store-btn-soon" aria-disabled="true" title="Bald im Microsoft Store">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M2 3h9v9H2V3zm11 0h9v9h-9V3zM2 14h9v9H2v-9zm11 0h9v9h-9v-9z" />
+              </svg>
+              <div class="store-btn-text">
+                <span class="store-btn-name">Microsoft Store</span>
+                <span class="store-btn-tag mono">Coming Soon</span>
+              </div>
+            </div>
+            <div class="store-btn-soon" aria-disabled="true" title="Bald im Google Play Store">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M3.6 2.3a1.5 1.5 0 0 0-.6 1.2v17c0 .5.2.9.6 1.2l9.2-9.7-9.2-9.7zm10.6 11.1L17.5 17l-11 6.2 7.7-9.8zm4.4-2.5L21 12.2c.8.4.8 1.2 0 1.6l-2.4 1.3-3.1-3.1 3.1-3.1zM6.5.8l11 6.2-3.3 3.6L6.5.8z" />
+              </svg>
+              <div class="store-btn-text">
+                <span class="store-btn-name">Google Play Store</span>
+                <span class="store-btn-tag mono">Coming Soon</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Rechtliches: Impressum, Kontakt & Datenschutzerklärung -->
+    <section class="section section-border" id="rechtliches">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker">Rechtliches</p>
+          <h2 class="section-title">Impressum, Kontakt &amp; Datenschutz</h2>
+        </div>
+
+        <div class="legal-grid">
+          <!-- Impressum -->
+          <div class="legal-card" id="impressum">
+            <h3>Impressum</h3>
+            <h4>Angaben gemäß § 5 DDG</h4>
+            <p>
+              [Vor- und Nachname eines Elternteils / Verantwortlichen]<br />
+              [Straße und Hausnummer oder Impressums-Service-Adresse]<br />
+              [PLZ und Ort]<br />
+              Deutschland
+            </p>
+            <h4>Kontakt</h4>
+            <p>
+              E-Mail: <span class="mono">[DEINE-EMAIL@BEISPIEL.DE]</span><br />
+              Kontaktformular: siehe rechts (oder unten)
+            </p>
+            <h4>Hinweis zu Markenrechten</h4>
+            <p>
+              Luvina ist ein unabhängiges Companion-Projekt und steht in keiner offiziellen Verbindung
+              zu Microsoft Corporation, Asobo Studio, Discord Inc. oder Google LLC. Alle genannten
+              Markennamen sind Eigentum ihrer jeweiligen Inhaber.
+            </p>
+          </div>
+
+          <!-- Kontaktformular (FormSubmit für GitHub Pages -> direkt an E-Mail) -->
+          <div class="legal-card" id="kontakt">
+            <h3>Kontaktformular</h3>
+            <p>
+              Fragen zur App, Feedback oder rechtliche Anfragen? Schreib uns direkt über das
+              Formular – ohne Account und ohne Telefonanruf.
+            </p>
+            <form action="https://formsubmit.co/DEINE-EMAIL@BEISPIEL.DE" method="POST" class="contact-form">
+              <input type="hidden" name="_subject" value="Neue Nachricht über Luvina Website" />
+              <input type="hidden" name="_captcha" value="true" />
+              <input type="text" name="name" class="form-input" placeholder="Dein Name" required />
+              <input type="email" name="email" class="form-input" placeholder="Deine E-Mail-Adresse" required />
+              <textarea name="message" class="form-textarea" placeholder="Deine Nachricht..." required></textarea>
+              <div>
+                <button type="submit" class="btn-primary">Nachricht senden</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Datenschutzerklärung (DSGVO + Store-Compliance) -->
+          <div class="legal-card legal-card-full" id="datenschutz">
+            <h3>Datenschutzerklärung (Privacy Policy)</h3>
+            <p>
+              Verantwortlicher im Sinne der Datenschutz-Grundverordnung (DSGVO) ist die im Impressum
+              genannte Person. Der Schutz deiner Daten ist uns wichtig – Luvina ist bewusst als
+              lokale Anwendung ohne Benutzerkonten und ohne Tracking-Datenbanken konzipiert.
+            </p>
+
+            <h4>1. Lokale Verarbeitung in der Luvina-App (Windows &amp; Android)</h4>
+            <ul>
+              <li>
+                <strong>MSFS Telemetrie &amp; Logbuch:</strong> Flugdaten (Position, Höhe,
+                Geschwindigkeit, Landungsdaten, Spotter-Sichtungen) werden ausschließlich lokal auf
+                deinem Gerät verarbeitet und gespeichert. Es erfolgt kein Upload auf unsere Server.
+              </li>
+              <li>
+                <strong>Lokales WLAN-Streaming (QR-Code):</strong> Die Verbindung zwischen Windows-PC
+                und Android-App erfolgt ausschließlich direkt innerhalb deines eigenen lokalen
+                Netzwerks (WLAN).
+              </li>
+              <li>
+                <strong>Kamera-Berechtigung (Android-App):</strong> Die Kamera wird ausschließlich
+                lokal zum einmaligen Scannen des PC-QR-Codes verwendet. Es werden weder Bilder noch
+                Videos gespeichert oder übertragen.
+              </li>
+            </ul>
+
+            <h4>2. Optionale Drittanbieter-Dienste in der App</h4>
+            <ul>
+              <li>
+                <strong>Discord Rich Presence:</strong> Sofern Discord auf deinem PC läuft, sendet
+                Luvina deinen aktuellen Flugstatus (Flugzeugtyp, Höhe, Geschwindigkeit) lokal an
+                deinen Discord-Client zur Anzeige in deinem Profil (Anbieter: Discord Inc., USA).
+              </li>
+              <li>
+                <strong>SimBrief &amp; ADS-B Radar:</strong> Wenn du aktiv einen SimBrief-Flugplan
+                oder Live-ADS-B-Daten abrufst, wird hierfür eine Anfrage von deinem Gerät an die
+                jeweiligen öffentlichen Schnittstellen gesendet (inkl. deiner IP-Adresse aus
+                technischen Gründen).
+              </li>
+            </ul>
+
+            <h4>3. Hosting (GitHub Pages) &amp; Kontaktformular</h4>
+            <p>
+              Diese Website wird über GitHub Pages (GitHub Inc., USA) gehostet. Beim Aufruf der Seite
+              speichert der Hoster automatisch technisch notwendige Server-Logfiles (IP-Adresse,
+              Zeitpunkt, Browsertyp) zur Bereitstellung und Sicherheit der Website (Art. 6 Abs. 1
+              lit. f DSGVO). Wenn du das Kontaktformular nutzt, werden deine Eingaben über den
+              Formular-Dienst FormSubmit an unsere Kontakt-E-Mail weitergeleitet und ausschließlich
+              zur Bearbeitung deiner Anfrage verwendet (Art. 6 Abs. 1 lit. b DSGVO).
+            </p>
+
+            <h4>4. Deine Rechte nach der DSGVO</h4>
+            <p>
+              Du hast jederzeit das Recht auf Auskunft über deine gespeicherten Daten (Art. 15
+              DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung
+              (Art. 18) sowie ein Beschwerderecht bei einer Datenschutz-Aufsichtsbehörde. Wende dich
+              hierzu einfach an die im Impressum angegebene E-Mail-Adresse.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a href="#top" class="brand-wordmark" style="font-size: 1.15rem">
+        <span>Luvina<span class="brand-dot">.</span></span>
+      </a>
+
+      <div class="footer-links">
+        <a href="#vorschau" data-i18n="nav.preview">Cockpit-Vorschau</a>
+        <a href="#funktionen" data-i18n="nav.features">Funktionen</a>
+        <a href="#plattformen" data-i18n="nav.platforms">Stores</a>
+        <a href="#impressum">Impressum</a>
+        <a href="#datenschutz">Datenschutz</a>
+        <a href="#kontakt">Kontakt</a>
+        <span class="mono" style="color: var(--text-dim)">© 2026 Luvina</span>
+      </div>
+
+      <div class="lang-switch" role="group" aria-label="Sprache wählen">
+        <button type="button" class="lang-btn" data-lang="de" aria-pressed="true">DE</button>
+        <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // 1. Mobile drawer toggle
+      const mobileBtn = document.getElementById("mobileMenuToggle");
+      const mobileDrawer = document.getElementById("mobileDrawer");
+
+      mobileBtn.addEventListener("click", function () {
+        const isOpen = mobileDrawer.classList.toggle("open");
+        mobileBtn.setAttribute("aria-expanded", String(isOpen));
+      });
+
+      mobileDrawer.querySelectorAll("a").forEach(function (link) {
+        link.addEventListener("click", function () {
+          mobileDrawer.classList.remove("open");
+          mobileBtn.setAttribute("aria-expanded", "false");
+        });
+      });
+
+      // 2. Hero Touchdown Profile Switcher
+      const landingProfiles = {
+        butter: {
+          vs: "-78 fpm", g: "1.08 G", offset: "0.6 m L", pitch: "+3.4 °", bank: "0.4 °", wind: "6 kt",
+          info: "TOUCHDOWN ZONE · 385 m ab Schwelle",
+          gradeDe: "SANFTE LANDUNG", gradeEn: "BUTTER LANDING", gradeClass: "grade-butter",
+          color: "#34d399", halo: "rgba(52,211,153,0.22)", cx: 148, cy: 59,
+          path: "M 148 59 C 210 59, 290 59, 412 59",
+        },
+        standard: {
+          vs: "-164 fpm", g: "1.26 G", offset: "1.8 m R", pitch: "+2.6 °", bank: "1.1 °", wind: "11 kt",
+          info: "TOUCHDOWN ZONE · 470 m ab Schwelle",
+          gradeDe: "SOLIDE LANDUNG", gradeEn: "FIRM LANDING", gradeClass: "grade-firm",
+          color: "#fbbf24", halo: "rgba(251,191,36,0.22)", cx: 176, cy: 64,
+          path: "M 176 64 C 240 64, 310 60, 412 59",
+        },
+        hard: {
+          vs: "-312 fpm", g: "1.68 G", offset: "4.2 m R", pitch: "+1.1 °", bank: "2.8 °", wind: "19 kt",
+          info: "LONG LANDING · 640 m ab Schwelle",
+          gradeDe: "HARTE LANDUNG", gradeEn: "HARD LANDING", gradeClass: "grade-hard",
+          color: "#f87171", halo: "rgba(248,113,113,0.22)", cx: 228, cy: 71,
+          path: "M 228 71 C 280 71, 345 62, 412 59",
+        },
+      };
+
+      let currentLang = "de";
+      let currentLanding = "butter";
+
+      function applyLandingProfile(key) {
+        currentLanding = key;
+        const p = landingProfiles[key];
+        document.getElementById("teleVs").textContent = p.vs;
+        document.getElementById("teleG").textContent = p.g;
+        document.getElementById("teleOffset").textContent = p.offset;
+        document.getElementById("telePitch").textContent = p.pitch;
+        document.getElementById("teleBank").textContent = p.bank;
+        document.getElementById("teleWind").textContent = p.wind;
+        document.getElementById("runwayApproachInfo").textContent = p.info;
+
+        const gradeEl = document.getElementById("landingGradeLabel");
+        gradeEl.textContent = currentLang === "de" ? p.gradeDe : p.gradeEn;
+        gradeEl.className = "grade-label " + p.gradeClass;
+
+        const tdDot = document.getElementById("tdDot");
+        const tdHalo = document.getElementById("tdHalo");
+        const rollout = document.getElementById("rolloutPath");
+
+        tdDot.setAttribute("cx", String(p.cx));
+        tdDot.setAttribute("cy", String(p.cy));
+        tdDot.setAttribute("fill", p.color);
+        tdHalo.setAttribute("cx", String(p.cx));
+        tdHalo.setAttribute("cy", String(p.cy));
+        tdHalo.setAttribute("fill", p.halo);
+        rollout.setAttribute("d", p.path);
+        rollout.setAttribute("stroke", p.color);
+
+        document.querySelectorAll("[data-landing]").forEach(function (btn) {
+          btn.setAttribute("aria-pressed", String(btn.dataset.landing === key));
+        });
+      }
+
+      document.querySelectorAll("[data-landing]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          applyLandingProfile(btn.dataset.landing);
+        });
+      });
+
+      // 3. Interactive Workbench Tabs
+      const tabBtns = document.querySelectorAll(".tab-btn");
+      const tabPanels = document.querySelectorAll(".tab-panel");
+
+      tabBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const target = btn.dataset.tab;
+          tabBtns.forEach(function (b) {
+            b.setAttribute("aria-selected", String(b === btn));
+          });
+          tabPanels.forEach(function (panel) {
+            panel.classList.toggle("active", panel.id === "panel-" + target);
+          });
+        });
+      });
+
+      // 4. Interactive Map Follow + 3D Reset Demo
+      let followPlane = false;
+      let is3d = false;
+      const btnFollow = document.getElementById("btnFollowPlane");
+      const btn3d = document.getElementById("btnToggle3d");
+      const btnResetMap = document.getElementById("btnResetMap");
+      const mapSvg = document.getElementById("mapPreviewSvg");
+      const mapStatusText = document.getElementById("mapStatusText");
+      const planeMarkerGroup = document.getElementById("planeMarkerGroup");
+      const planeFollowRing = document.getElementById("planeFollowRing");
+
+      function updateMapPreview() {
+        btnFollow.setAttribute("aria-pressed", String(followPlane));
+        btn3d.setAttribute("aria-pressed", String(is3d));
+        planeFollowRing.setAttribute("stroke-opacity", followPlane ? "0.9" : "0");
+
+        if (is3d && followPlane) {
+          mapSvg.style.transform = "perspective(760px) rotateX(34deg) rotateZ(-8deg) scale(1.06)";
+          mapStatusText.textContent =
+            currentLang === "de" ? "ROUTE EDDF → LSZH · 3D · FOLLOW AKTIV" : "ROUTE EDDF → LSZH · 3D · FOLLOWING";
+        } else if (is3d) {
+          mapSvg.style.transform = "perspective(760px) rotateX(34deg) rotateZ(-8deg)";
+          mapStatusText.textContent =
+            currentLang === "de" ? "ROUTE EDDF → LSZH · 3D ANSICHT" : "ROUTE EDDF → LSZH · 3D VIEW";
+        } else if (followPlane) {
+          mapSvg.style.transform = "scale(1.06)";
+          mapStatusText.textContent =
+            currentLang === "de" ? "ROUTE EDDF → LSZH · 2D · FOLLOW AKTIV" : "ROUTE EDDF → LSZH · 2D · FOLLOWING";
+        } else {
+          mapSvg.style.transform = "none";
+          mapStatusText.textContent =
+            currentLang === "de" ? "ROUTE EDDF → LSZH · 2D NORDUP" : "ROUTE EDDF → LSZH · 2D NORTH-UP";
+        }
+      }
+
+      btnFollow.addEventListener("click", function () { followPlane = !followPlane; updateMapPreview(); });
+      planeMarkerGroup.addEventListener("click", function () { followPlane = !followPlane; updateMapPreview(); });
+      btn3d.addEventListener("click", function () { is3d = !is3d; updateMapPreview(); });
+      btnResetMap.addEventListener("click", function () { followPlane = false; is3d = false; updateMapPreview(); });
+
+      // 5. Interactive Radar Target Selector
+      const radarText = document.getElementById("radarSelectedText");
+      document.querySelectorAll(".radar-target").forEach(function (target) {
+        target.addEventListener("click", function () {
+          radarText.textContent = target.dataset.flight;
+        });
+      });
+
+      // 6. Interactive QR Sync Simulation
+      let qrPaired = false;
+      const btnSimulateQr = document.getElementById("btnSimulateQr");
+      const qrBadge = document.getElementById("qrStatusBadge");
+      const qrHeadline = document.getElementById("qrHeadline");
+      const qrUrlText = document.getElementById("qrUrlText");
+      const qrHint = document.getElementById("qrHint");
+
+      function updateQrUi() {
+        if (qrPaired) {
+          qrBadge.textContent = currentLang === "de" ? "MIT PC VERBUNDEN" : "CONNECTED TO PC";
+          qrBadge.style.color = "var(--mint)";
+          qrHeadline.textContent = currentLang === "de" ? "Live-Sync aktiv im WLAN" : "Live Wi-Fi sync active";
+          qrUrlText.textContent =
+            currentLang === "de" ? "Ziel-URL: http://192.168.1.42:3000" : "Target URL: http://192.168.1.42:3000";
+          qrHint.textContent =
+            currentLang === "de"
+              ? "Alle Telemetrie- & Radar-Anfragen laufen jetzt direkt über deinen Windows-PC."
+              : "All telemetry and radar requests now stream directly from your Windows PC.";
+          btnSimulateQr.textContent = currentLang === "de" ? "Verbindung zurücksetzen" : "Reset connection";
+        } else {
+          qrBadge.textContent = currentLang === "de" ? "BEREIT ZUM KOPPELN" : "READY TO PAIR";
+          qrBadge.style.color = "var(--amber)";
+          qrHeadline.textContent =
+            currentLang === "de" ? "Mit PC verbinden (QR-Code scannen)" : "Connect to PC (Scan QR Code)";
+          qrUrlText.textContent =
+            currentLang === "de" ? "Ziel-URL: Noch nicht gekoppelt" : "Target URL: Not paired yet";
+          qrHint.textContent =
+            currentLang === "de"
+              ? "Klicke auf „QR-Scan simulieren“, um den Verbindungsaufbau im lokalen Netzwerk zu sehen."
+              : "Click Simulate QR Scan to preview local Wi-Fi pairing.";
+          btnSimulateQr.textContent = currentLang === "de" ? "QR-Scan simulieren" : "Simulate QR Scan";
+        }
+      }
+
+      btnSimulateQr.addEventListener("click", function () { qrPaired = !qrPaired; updateQrUi(); });
+
+      // 7. FAQ Accordion
+      document.querySelectorAll(".faq-trigger").forEach(function (trigger) {
+        trigger.addEventListener("click", function () {
+          const item = trigger.closest(".faq-item");
+          const isOpen = item.classList.toggle("open");
+          trigger.setAttribute("aria-expanded", String(isOpen));
+        });
+      });
+
+      // 8. DE / EN Language Switcher
+      const translations = {
+        de: {
+          "nav.preview": "Cockpit-Vorschau", "nav.features": "Funktionen", "nav.platforms": "Stores",
+          "nav.faq": "FAQ", "nav.cta": "Zu den Stores",
+          "hero.meta": "MSFS 2020 & 2024 · Microsoft Store & Google Play Store",
+          "hero.title": "Jeder Flug erfasst. Jede Landung präzise bewertet.",
+          "hero.desc": "Luvina verbindet deinen Flugsimulator über eine native SimConnect-Bridge mit Live-Karte, Landungsanalyse, ADS-B Radar und einem privaten Spotter-Archiv – direkt auf Windows und per QR-Code synchronisiert auf Android.",
+          "hero.secondaryCta": "Module ausprobieren",
+          "hero.footnote": "Läuft komplett lokal ohne Pflichtkonto · Keine Cloud-Abos · Direkt startklar",
+          "hero.simTitle": "Landungsanalyse · EDDF RWY 25C",
+          "tele.vs": "Sinkrate", "tele.gforce": "G-Belastung", "tele.offset": "Mittellinie",
+          "tele.pitch": "Pitch", "tele.bank": "Rollwinkel", "tele.wind": "Seitenwind",
+          "proof.hz": "SimConnect Telemetrie-Abtastung direkt über lokale Bridge",
+          "proof.radar": "Live ADS-B Radar-Radius mit Ausfallschutz & Routenabfrage",
+          "proof.map": "Interaktive Flugkarte mit Follow-Modus & 3D-Reset",
+          "proof.local": "Sichtungen, Flugrouten & Einstellungen bleiben auf deinem Gerät",
+          "preview.kicker": "Interaktive Vorschau", "preview.title": "Vier Werkzeuge in einem klaren Cockpit",
+          "preview.lead": "Wähle ein Modul aus, um die Live-Funktionen direkt im Browser zu testen – von der Flugzeugverfolgung auf der Karte bis zum Android-QR-Pairing.",
+          "tabs.map": "Live-Karte & 3D", "tabs.radar": "ADS-B Live-Radar", "tabs.spotter": "Spotter-Hub", "tabs.mobile": "Handy QR-Sync",
+          "mapPanel.title": "Flugzeug verfolgen & 3D-Ansicht zurücksetzen",
+          "mapPanel.desc": "Klicke direkt auf dein Flugzeug oder den Follow-Button, um der Live-Position automatisch zu folgen. Nach dem Beenden eines Flugs bleiben Route und letzter Status erhalten – und mit einem Klick setzt du Neigung und Rotation aus der 3D-Ansicht sauber zurück.",
+          "mapPanel.p1": "SimBrief-Route & Wegpunkte direkt auf der Karte",
+          "mapPanel.p2": "Follow-Modus per Klick auf den Flugzeug-Marker",
+          "mapPanel.p3": "3D-Ansicht (Pitch/Bearing) jederzeit per Button zurücksetzen",
+          "radarPanel.title": "Echter Luftverkehr rund um deine Position",
+          "radarPanel.desc": "Der integrierte ADS-B Radar lädt echte Flugzeuge in Echtzeit, puffert fehlerhafte Abfragen automatisch ab und zeigt Callsign, Flughöhe, Geschwindigkeit und Route an. Klicke rechts auf ein Flugzeug auf dem Radar.",
+          "radarPanel.p1": "250 NM Suchradius um den Simulator oder frei wählbar",
+          "radarPanel.p2": "Automatisches Host-Cooldown bei Upstream-Timeouts",
+          "radarPanel.p3": "Detailansicht für Flugnummer, Squawk und Kurs",
+          "spotterPanel.title": "Privates Spotter-Archiv & Planedex",
+          "spotterPanel.desc": "Dokumentiere jede echte Flugzeug-Sichtung lokal in deinem persönlichen Archiv – mit Flughafen, Registrierung, Flugzeugtyp, Flugnummer und Notiz. Ohne öffentliche Feeds oder Upload-Zwang.",
+          "spotterPanel.p1": "Speicherung lokal direkt in deiner App-Datenbank",
+          "spotterPanel.p2": "Automatischer Planedex-Fortschritt nach Flugzeugfamilien",
+          "spotterPanel.p3": "Filter nach Airline, Typ, Airport und Registrierung",
+          "mobilePanel.title": "Android Companion per QR-Code im WLAN",
+          "mobilePanel.desc": "Verbinde dein Android-Smartphone ohne Konto oder Port-Forwarding mit dem PC. Einfach den QR-Code in den Luvina-Einstellungen scannen – sofort landen Live-Karte, Telemetrie und Landungsanalyse auf dem Handy.",
+          "mobilePanel.p1": "Integrierter QR-Scanner direkt in der Android-App",
+          "mobilePanel.p2": "Lokale Verbindung direkt über dein Heimnetz (WLAN)",
+          "mobilePanel.p3": "PC-Verbindung jederzeit per 1-Klick zurücksetzbar",
+          "features.kicker": "Funktionen", "features.title": "Gebaut für echte Sim-Sessions ohne Ballast",
+          "features.lead": "Vom ersten Engine-Start bis zum Shutdown bleibt jede Kennzahl sauber erfasst und lokal abrufbar.",
+          "b1.title": "Direkte SimConnect-Verbindung für MSFS",
+          "b1.copy": "Keine Browser-Addons und keine Performance-Einbrüche im Simulator: Luvina liest Höhe, Geschwindigkeit, Sinkrate, G-Kräfte, Klappen und Treibstoff direkt aus dem Flugsimulator aus und zeigt sie flüssig in Echtzeit an.",
+          "b1.foot": "MSFS 2020 & MSFS 2024 · Automatische Verbindung",
+          "b2.title": "SimBrief OFP Import",
+          "b2.copy": "Lade deinen aktiven SimBrief-Flugplan inklusive Abflug, Ziel, Alternate, Reiseflughöhe und Wegpunkten mit einem Klick in das Dashboard.",
+          "b2.foot": "Direkte Routenzeichnung auf der Karte",
+          "b3.title": "Discord Rich Presence",
+          "b3.copy": "Zeige deinen Freunden automatisch Flugphase, Route, Flugzeugtyp, Höhe und Groundspeed in Discord an – komplett automatisch im Hintergrund.",
+          "b3.foot": "Live-Flugstatus für dein Discord-Profil",
+          "b4.title": "Persistente Routen & lokales Logbuch",
+          "b4.copy": "Wenn ein Flug endet oder du die App neu startest, verschwinden deine aktive Route und dein Flugzeug nicht sofort im Nichts. Du siehst deinen letzten Flugverlauf in Ruhe weiter und entscheidest selbst, wann du die Karte zurücksetzt.",
+          "b4.foot": "Touchdown-Historie · Lokaler Speicher",
+          "platforms.kicker": "Stores", "platforms.title": "Bald im Microsoft Store & Google Play Store.",
+          "platforms.lead": "Nutze Luvina auf Windows direkt neben dem Simulator und erweitere dein Cockpit optional mit der Android-App auf deinem Smartphone oder Tablet.",
+          "win.title": "Luvina Desktop (Windows)",
+          "win.desc": "Die komplette Flight-Simulator-Zentrale mit Live-Karte, Landungsanalyse, ADS-B Radar, Discord Rich Presence und WLAN-QR-Code für dein Handy.",
+          "win.s1l": "Verfügbarkeit", "win.s2l": "Simulatoren", "win.s3l": "Handy-Sync",
+          "and.title": "Luvina Mobile Companion",
+          "and.desc": "Für das Tablet oder Smartphone neben dem Yoke: Verbindet sich per QR-Code mit deinem Windows-PC und zeigt alle Live-Daten direkt im WLAN an.",
+          "and.s1l": "Verfügbarkeit", "and.s2l": "Kopplung", "and.s3l": "Verbindung",
+          "faq.kicker": "Häufige Fragen", "faq.title": "Kurz & klar beantwortet",
+          "faq.q1": "Brauche ich für Luvina ein Benutzerkonto oder ein Abo?",
+          "faq.a1": "Nein. Du kannst sofort losfliegen. Telemetrie, Flugrouten und dein lokaler Spotter-Hub werden direkt auf deinem Gerät gespeichert.",
+          "faq.q2": "Wie verbindet sich die Android-App mit meinem PC?",
+          "faq.a2": "Starte Luvina auf deinem Windows-PC und öffne in den Einstellungen den WLAN-QR-Code. In der Android-App tippst du auf „Mit PC verbinden (QR-Code scannen)“ – anschließend laufen alle Live-Daten direkt über dein lokales Netzwerk.",
+          "faq.q3": "Funktioniert Luvina mit MSFS 2020 und MSFS 2024?",
+          "faq.a3": "Ja. Luvina unterstützt sowohl Microsoft Flight Simulator 2020 als auch MSFS 2024 und verbindet sich automatisch mit dem laufenden Simulator.",
+          "faq.q4": "Bleibt meine Route nach der Landung sichtbar?",
+          "faq.a4": "Ja. Aktive Route, Flugzeugposition und Landungsauswertung bleiben auch nach dem Beenden des Flugs oder Schließen der App erhalten, bis du sie bewusst löschst.",
+          "cta.title": "Bereit für den nächsten Anflug?",
+          "cta.desc": "Luvina erscheint bald im Microsoft Store für Windows und im Google Play Store für Android.",
+        },
+        en: {
+          "nav.preview": "Cockpit Preview", "nav.features": "Features", "nav.platforms": "Stores",
+          "nav.faq": "FAQ", "nav.cta": "View Stores",
+          "hero.meta": "MSFS 2020 & 2024 · Microsoft Store & Google Play Store",
+          "hero.title": "Every flight captured. Every landing precisely graded.",
+          "hero.desc": "Luvina connects your flight simulator via a native SimConnect bridge to a live route map, landing analysis, ADS-B radar, and a private spotter archive — running on Windows and synced over Wi-Fi QR code to Android.",
+          "hero.secondaryCta": "Explore Modules",
+          "hero.footnote": "Runs completely locally with no required account · No cloud subscriptions",
+          "hero.simTitle": "Landing Analysis · EDDF RWY 25C",
+          "tele.vs": "Vertical Speed", "tele.gforce": "G-Load", "tele.offset": "Centerline",
+          "tele.pitch": "Pitch", "tele.bank": "Bank Angle", "tele.wind": "Crosswind",
+          "proof.hz": "SimConnect telemetry polling through the local native bridge",
+          "proof.radar": "Live ADS-B radar radius with host cooldown & route lookup",
+          "proof.map": "Interactive flight map with follow toggle & 3D reset",
+          "proof.local": "Sightings, routes & settings remain private on your device",
+          "preview.kicker": "Interactive Preview", "preview.title": "Four tools inside one focused cockpit",
+          "preview.lead": "Switch between modules below to test Luvina's real workflows — from aircraft follow mode on the map to local Wi-Fi QR pairing.",
+          "tabs.map": "Live Map & 3D", "tabs.radar": "ADS-B Live Radar", "tabs.spotter": "Spotter Hub", "tabs.mobile": "Mobile QR Sync",
+          "mapPanel.title": "Follow Aircraft & Reset 3D Tilt",
+          "mapPanel.desc": "Click your aircraft marker or the follow button to track live movement automatically. Active routes and aircraft stay visible after landing or restart, and one click resets 3D pitch and bearing cleanly.",
+          "mapPanel.p1": "SimBrief route & waypoints plotted directly on the map",
+          "mapPanel.p2": "One-click follow mode directly on the aircraft marker",
+          "mapPanel.p3": "Reset 3D pitch and bearing back to north-up anytime",
+          "radarPanel.title": "Live Air Traffic Around Your Position",
+          "radarPanel.desc": "The built-in ADS-B radar fetches live aircraft, cools down unreachable upstream hosts automatically, and displays callsign, altitude, groundspeed, and route. Click any target on the scope.",
+          "radarPanel.p1": "250 NM live radius centered on your simulator or airport",
+          "radarPanel.p2": "Automatic host cooldown prevents timeout log spam",
+          "radarPanel.p3": "Inspect flight number, squawk, altitude, and heading",
+          "spotterPanel.title": "Private Spotter Archive & Planedex",
+          "spotterPanel.desc": "Log every real-world aircraft sighting locally in your personal archive with airport, registration, aircraft type, flight number, and notes — completely private with zero public publishing clutter.",
+          "spotterPanel.p1": "Saved directly to your local archive on device",
+          "spotterPanel.p2": "Automatic Planedex progress tracked by aircraft family",
+          "spotterPanel.p3": "Filter by airline, type, airport, and registration",
+          "mobilePanel.title": "Android Companion via Wi-Fi QR Code",
+          "mobilePanel.desc": "Pair your Android phone or tablet over your home Wi-Fi with zero accounts or port forwarding. Scan the QR code inside Luvina Settings and stream live maps, telemetry, and landing grades right beside your yoke.",
+          "mobilePanel.p1": "Integrated QR scanner directly inside the Android app",
+          "mobilePanel.p2": "Local connection directly over your home Wi-Fi",
+          "mobilePanel.p3": "Reset PC server link anytime with one tap",
+          "features.kicker": "Features", "features.title": "Built for real simulator sessions without bloat",
+          "features.lead": "From engine start to shutdown, every flight metric is captured locally and stays accessible.",
+          "b1.title": "Direct SimConnect Connection for MSFS",
+          "b1.copy": "Zero browser plugins and no simulator stutter: Luvina reads altitude, speed, sink rate, G-load, flaps, and fuel directly from your simulator and displays them smoothly in real time.",
+          "b1.foot": "MSFS 2020 & MSFS 2024 · Automatic connection",
+          "b2.title": "SimBrief OFP Import",
+          "b2.copy": "Pull your active SimBrief operational flight plan including origin, destination, alternate, cruise altitude, and route waypoints in one click.",
+          "b2.foot": "Direct route plotting on map",
+          "b3.title": "Discord Rich Presence",
+          "b3.copy": "Automatically share flight phase, route, aircraft type, altitude, and groundspeed in Discord — completely automatic in the background.",
+          "b3.foot": "Live flight status for your Discord profile",
+          "b4.title": "Persistent Routes & Local Logbook",
+          "b4.copy": "When a flight ends or you close the app, your route and aircraft remain intact until you choose to clear them — letting you review every approach without rush.",
+          "b4.foot": "Touchdown history · Local storage",
+          "platforms.kicker": "Stores", "platforms.title": "Coming soon to Microsoft Store & Google Play Store.",
+          "platforms.lead": "Run Luvina on Windows right next to MSFS and optionally pair an Android tablet or phone as a second cockpit screen.",
+          "win.title": "Luvina Desktop (Windows)",
+          "win.desc": "The complete flight simulator companion with live map, landing analysis, ADS-B radar, Discord Rich Presence, and Wi-Fi QR code for your phone.",
+          "win.s1l": "Availability", "win.s2l": "Simulators", "win.s3l": "Mobile Sync",
+          "and.title": "Luvina Mobile Companion",
+          "and.desc": "Built for tablets and phones beside your flight controls: pairs over Wi-Fi QR code with your Windows PC for live telemetry.",
+          "and.s1l": "Availability", "and.s2l": "Pairing", "and.s3l": "Connection",
+          "faq.kicker": "FAQ", "faq.title": "Clear answers to common questions",
+          "faq.q1": "Do I need an account or subscription to use Luvina?",
+          "faq.a1": "No. You can fly right away. Telemetry, flight routes, and your local Spotter Hub archive stay on your own device.",
+          "faq.q2": "How does the Android app connect to my PC?",
+          "faq.a2": "Launch Luvina on your Windows PC and open the Wi-Fi QR code in Settings. On Android, tap Connect to PC (Scan QR Code) and all live data streams across your local network.",
+          "faq.q3": "Does Luvina support both MSFS 2020 and MSFS 2024?",
+          "faq.a3": "Yes. Luvina works with both Microsoft Flight Simulator 2020 and MSFS 2024 and connects automatically to your running simulator.",
+          "faq.q4": "Does my route stay visible after landing?",
+          "faq.a4": "Yes. Your route, aircraft position, and landing review remain persisted after landing or restarting the app until you clear them manually.",
+          "cta.title": "Ready for your next approach?",
+          "cta.desc": "Luvina is coming soon to the Microsoft Store for Windows and Google Play Store for Android.",
+        },
+      };
+
+      function setLanguage(lang) {
+        currentLang = lang;
+        document.documentElement.lang = lang;
+        const dict = translations[lang];
+
+        document.querySelectorAll("[data-i18n]").forEach(function (el) {
+          const key = el.getAttribute("data-i18n");
+          if (dict[key]) {
+            el.textContent = dict[key];
+          }
+        });
+
+        document.querySelectorAll("[data-lang]").forEach(function (btn) {
+          btn.setAttribute("aria-pressed", String(btn.dataset.lang === lang));
+        });
+
+        btnFollow.textContent = lang === "de" ? "Flugzeug verfolgen" : "Follow aircraft";
+        btn3d.textContent = lang === "de" ? "3D-Neigung" : "3D tilt";
+        btnResetMap.textContent = lang === "de" ? "Ansicht zurücksetzen" : "Reset view";
+
+        applyLandingProfile(currentLanding);
+        updateMapPreview();
+        updateQrUi();
+      }
+
+      document.querySelectorAll("[data-lang]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          setLanguage(btn.dataset.lang);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
