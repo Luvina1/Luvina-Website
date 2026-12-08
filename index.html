@@ -881,7 +881,7 @@
       font-size: 0.96rem;
       font-weight: 700;
       color: var(--text);
-      margin-top: 6px;
+      margin-top: 8px;
     }
 
     .legal-card p, .legal-card li {
@@ -893,7 +893,17 @@
     .legal-card ul {
       padding-left: 18px;
       display: grid;
-      gap: 6px;
+      gap: 8px;
+    }
+
+    .legal-link {
+      color: var(--primary);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .legal-link:hover {
+      color: #60a5fa;
     }
 
     .contact-form {
@@ -1164,6 +1174,9 @@
             <div class="hero-actions">
               <a href="#vorschau" class="btn-secondary" data-i18n="hero.secondaryCta">
                 Module ausprobieren
+              </a>
+              <a href="https://discord.gg/xJHVymhyVu" target="_blank" rel="noopener noreferrer" class="btn-secondary">
+                Discord Community
               </a>
             </div>
             <p class="hero-footnote" data-i18n="hero.footnote">
@@ -1814,30 +1827,35 @@
             <h3>Impressum</h3>
             <h4>Angaben gemäß § 5 DDG</h4>
             <p>
-              [Vor- und Nachname eines Elternteils / Verantwortlichen]<br />
+              [Vor- und Nachname]<br />
               [Straße und Hausnummer oder Impressums-Service-Adresse]<br />
               [PLZ und Ort]<br />
               Deutschland
             </p>
             <h4>Kontakt</h4>
             <p>
-              E-Mail: <span class="mono">[DEINE-EMAIL@BEISPIEL.DE]</span><br />
-              Kontaktformular: siehe rechts (oder unten)
+              E-Mail: <a href="mailto:DEINE-EMAIL@BEISPIEL.DE" class="legal-link mono">DEINE-EMAIL@BEISPIEL.DE</a><br />
+              Kontaktformular: siehe nebenstehend unter <a href="#kontakt" class="legal-link">Kontakt</a>
             </p>
-            <h4>Hinweis zu Markenrechten</h4>
+            <h4>Hinweis zum Projekt &amp; Markenrechten</h4>
             <p>
-              Luvina ist ein unabhängiges Companion-Projekt und steht in keiner offiziellen Verbindung
-              zu Microsoft Corporation, Asobo Studio, Discord Inc. oder Google LLC. Alle genannten
-              Markennamen sind Eigentum ihrer jeweiligen Inhaber.
+              Luvina ist ein kostenloses, nicht-kommerzielles privates Softwareprojekt. Es handelt
+              sich um ein inoffizielles Companion-Tool für den Microsoft Flight Simulator 2020 &amp;
+              2024 und steht in keiner offiziellen Verbindung zu Microsoft Corporation, Asobo Studio,
+              Discord Inc. oder Google LLC. Alle genannten Markennamen sind Eigentum ihrer jeweiligen
+              Inhaber.
             </p>
           </div>
 
-          <!-- Kontaktformular (FormSubmit für GitHub Pages -> direkt an E-Mail) -->
+          <!-- Kontakt (E-Mail, Discord & FormSubmit-Formular) -->
           <div class="legal-card" id="kontakt">
-            <h3>Kontaktformular</h3>
+            <h3>Kontakt &amp; Support</h3>
             <p>
-              Fragen zur App, Feedback oder rechtliche Anfragen? Schreib uns direkt über das
-              Formular – ohne Account und ohne Telefonanruf.
+              Du hast Fragen zur App, Feedback oder rechtliche Anfragen? Schreib uns direkt per
+              E-Mail an <a href="mailto:DEINE-EMAIL@BEISPIEL.DE" class="legal-link mono">DEINE-EMAIL@BEISPIEL.DE</a>,
+              nutze das Kontaktformular unten oder tritt unserem
+              <a href="https://discord.gg/xJHVymhyVu" target="_blank" rel="noopener noreferrer" class="legal-link">Discord-Support-Server</a>
+              bei.
             </p>
             <form action="https://formsubmit.co/DEINE-EMAIL@BEISPIEL.DE" method="POST" class="contact-form">
               <input type="hidden" name="_subject" value="Neue Nachricht über Luvina Website" />
@@ -1851,65 +1869,91 @@
             </form>
           </div>
 
-          <!-- Datenschutzerklärung (DSGVO + Store-Compliance) -->
+          <!-- Datenschutzerklärung (DSGVO + Microsoft Store & Google Play Store Compliance) -->
           <div class="legal-card legal-card-full" id="datenschutz">
             <h3>Datenschutzerklärung (Privacy Policy)</h3>
+
+            <h4>1. Verantwortlicher</h4>
             <p>
-              Verantwortlicher im Sinne der Datenschutz-Grundverordnung (DSGVO) ist die im Impressum
-              genannte Person. Der Schutz deiner Daten ist uns wichtig – Luvina ist bewusst als
-              lokale Anwendung ohne Benutzerkonten und ohne Tracking-Datenbanken konzipiert.
+              Verantwortlicher im Sinne der Datenschutz-Grundverordnung (DSGVO) ist die im
+              <a href="#impressum" class="legal-link">Impressum</a> genannte Person:<br />
+              [Vor- und Nachname], [Straße und Hausnummer], [PLZ und Ort], Deutschland · E-Mail:
+              <span class="mono">DEINE-EMAIL@BEISPIEL.DE</span>
             </p>
 
-            <h4>1. Lokale Verarbeitung in der Luvina-App (Windows &amp; Android)</h4>
+            <h4>2. Kein Konto, kein Tracking, keine Cloud</h4>
+            <p>
+              Luvina nutzt <strong>keine Benutzerkonten</strong>, <strong>keine Werbung</strong>,
+              <strong>keine Analyse-Tracker</strong> und <strong>keine eigenen Cloud-Server</strong>.
+              Dein Flug-Logbuch, deine Flotte, dein SimBrief-Benutzername, deine Einstellungen sowie
+              dein Spotter-Archiv bleiben ausschließlich lokal auf deinem eigenen Gerät gespeichert.
+            </p>
+
+            <h4>3. Hosting der Website (GitHub Pages) &amp; Kontaktformular</h4>
+            <p>
+              Diese Website wird über <strong>GitHub Pages</strong> (GitHub Inc., USA) bereitgestellt.
+              Beim Besuch der Website verarbeitet GitHub technisch bedingt Server-Logs (u. a.
+              IP-Adresse, Zeitpunkt des Zugriffs, Browsertyp) zur sicheren Auslieferung der Seite
+              (Art. 6 Abs. 1 lit. f DSGVO). Wenn du das Kontaktformular nutzt, werden deine Eingaben
+              über den Dienst <strong>FormSubmit</strong> an unsere Support-E-Mail weitergeleitet und
+              ausschließlich zur Bearbeitung deiner Anfrage verwendet (Art. 6 Abs. 1 lit. b DSGVO).
+            </p>
+
+            <h4>4. Externe APIs &amp; Dienste in der App</h4>
+            <p>
+              Wenn du bestimmte Funktionen in Luvina aktiv nutzt, ruft die App Daten von externen
+              Schnittstellen ab. Dabei wird aus technischen Gründen deine IP-Adresse an den jeweiligen
+              Anbieter übertragen:
+            </p>
             <ul>
               <li>
-                <strong>MSFS Telemetrie &amp; Logbuch:</strong> Flugdaten (Position, Höhe,
-                Geschwindigkeit, Landungsdaten, Spotter-Sichtungen) werden ausschließlich lokal auf
-                deinem Gerät verarbeitet und gespeichert. Es erfolgt kein Upload auf unsere Server.
+                <strong>Karten, Flughäfen &amp; Landebahnen:</strong> OpenStreetMap / Overpass API,
+                OpenFreeMap und CARTO (zur Darstellung der Flugkarte und Landebahnen).
               </li>
               <li>
-                <strong>Lokales WLAN-Streaming (QR-Code):</strong> Die Verbindung zwischen Windows-PC
-                und Android-App erfolgt ausschließlich direkt innerhalb deines eigenen lokalen
-                Netzwerks (WLAN).
+                <strong>Live-Radar &amp; Callsigns:</strong> adsb.lol, adsb.fi und adsbdb.com (zum
+                Abruf von Live-Flugzeugpositionen und Flugrouten).
               </li>
               <li>
-                <strong>Kamera-Berechtigung (Android-App):</strong> Die Kamera wird ausschließlich
-                lokal zum einmaligen Scannen des PC-QR-Codes verwendet. Es werden weder Bilder noch
-                Videos gespeichert oder übertragen.
+                <strong>Flugzeugfotos:</strong> Planespotters.net (zur Anzeige von Flugzeugbildern
+                anhand der Registrierung).
+              </li>
+              <li>
+                <strong>Flugplan-Import (nur auf Wunsch):</strong> SimBrief (zum Abruf deines
+                aktiven Flugplans über den von dir eingegebenen SimBrief-Namen).
+              </li>
+              <li>
+                <strong>Schriftarten &amp; externe Links:</strong> Google Fonts (Schriftart Manrope)
+                sowie Discord (erst beim aktiven Klicken auf den Support-Link im Browser).
               </li>
             </ul>
 
-            <h4>2. Optionale Drittanbieter-Dienste in der App</h4>
+            <h4>5. Lokale Verbindungen &amp; App-Berechtigungen</h4>
             <ul>
               <li>
-                <strong>Discord Rich Presence:</strong> Sofern Discord auf deinem PC läuft, sendet
-                Luvina deinen aktuellen Flugstatus (Flugzeugtyp, Höhe, Geschwindigkeit) lokal an
-                deinen Discord-Client zur Anzeige in deinem Profil (Anbieter: Discord Inc., USA).
+                <strong>Windows Desktop-App:</strong> Stellt eine rein lokale Verbindung zum
+                Microsoft Flight Simulator (SimConnect) her, sendet auf Wunsch deinen Flugstatus lokal
+                an deinen installierten Discord-Client (Rich Presence) und startet optional einen
+                lokalen WLAN-Server (Port 8383) zur direkten Kopplung mit der Android-App im eigenen
+                Heimnetzwerk.
               </li>
               <li>
-                <strong>SimBrief &amp; ADS-B Radar:</strong> Wenn du aktiv einen SimBrief-Flugplan
-                oder Live-ADS-B-Daten abrufst, wird hierfür eine Anfrage von deinem Gerät an die
-                jeweiligen öffentlichen Schnittstellen gesendet (inkl. deiner IP-Adresse aus
-                technischen Gründen).
+                <strong>Android-App (Kamera-Berechtigung):</strong> Der Zugriff auf die Kamera wird
+                ausschließlich lokal zum Scannen des WLAN-QR-Codes verwendet (Verarbeitung über
+                Google ML Kit direkt auf dem Gerät). Es werden keinerlei Bilder oder Videos
+                gespeichert oder hochgeladen.
               </li>
             </ul>
 
-            <h4>3. Hosting (GitHub Pages) &amp; Kontaktformular</h4>
+            <h4>6. Deine Rechte (DSGVO) &amp; Datenlöschung</h4>
             <p>
-              Diese Website wird über GitHub Pages (GitHub Inc., USA) gehostet. Beim Aufruf der Seite
-              speichert der Hoster automatisch technisch notwendige Server-Logfiles (IP-Adresse,
-              Zeitpunkt, Browsertyp) zur Bereitstellung und Sicherheit der Website (Art. 6 Abs. 1
-              lit. f DSGVO). Wenn du das Kontaktformular nutzt, werden deine Eingaben über den
-              Formular-Dienst FormSubmit an unsere Kontakt-E-Mail weitergeleitet und ausschließlich
-              zur Bearbeitung deiner Anfrage verwendet (Art. 6 Abs. 1 lit. b DSGVO).
-            </p>
-
-            <h4>4. Deine Rechte nach der DSGVO</h4>
-            <p>
-              Du hast jederzeit das Recht auf Auskunft über deine gespeicherten Daten (Art. 15
-              DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung
-              (Art. 18) sowie ein Beschwerderecht bei einer Datenschutz-Aufsichtsbehörde. Wende dich
-              hierzu einfach an die im Impressum angegebene E-Mail-Adresse.
+              Du hast nach der DSGVO jederzeit das Recht auf Auskunft (Art. 15), Berichtigung
+              (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18) sowie ein
+              Beschwerderecht bei einer Datenschutz-Aufsichtsbehörde. Da Luvina deine App-Daten
+              ausschließlich lokal speichert, kannst du diese jederzeit selbst in den
+              Luvina-Einstellungen (<em>Flotte / Logbuch leeren</em>) oder durch Deinstallation der
+              App vollständig löschen. Bei Fragen wende dich jederzeit an die oben genannte
+              E-Mail-Adresse.
             </p>
           </div>
         </div>
@@ -1927,6 +1971,7 @@
         <a href="#vorschau" data-i18n="nav.preview">Cockpit-Vorschau</a>
         <a href="#funktionen" data-i18n="nav.features">Funktionen</a>
         <a href="#plattformen" data-i18n="nav.platforms">Stores</a>
+        <a href="https://discord.gg/xJHVymhyVu" target="_blank" rel="noopener noreferrer">Discord</a>
         <a href="#impressum">Impressum</a>
         <a href="#datenschutz">Datenschutz</a>
         <a href="#kontakt">Kontakt</a>
@@ -2103,7 +2148,7 @@
           qrBadge.style.color = "var(--mint)";
           qrHeadline.textContent = currentLang === "de" ? "Live-Sync aktiv im WLAN" : "Live Wi-Fi sync active";
           qrUrlText.textContent =
-            currentLang === "de" ? "Ziel-URL: http://192.168.1.42:3000" : "Target URL: http://192.168.1.42:3000";
+            currentLang === "de" ? "Ziel-URL: http://192.168.1.42:8383" : "Target URL: http://192.168.1.42:8383";
           qrHint.textContent =
             currentLang === "de"
               ? "Alle Telemetrie- & Radar-Anfragen laufen jetzt direkt über deinen Windows-PC."
